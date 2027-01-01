@@ -4,6 +4,37 @@ All notable changes to this project are documented here. Detailed history is in 
 
 ## [Unreleased]
 
+### 2027-01-01: Toolchain & Dependency Upgrades, CI/Release & Lint Fixes
+
+**Toolchain & SDK**
+- JDK 21 → JDK 25 (`.java-version`, `gradle/gradle-daemon-jvm.properties`, Foojay resolver `1.0.0`)
+- Gradle `9.9.4`, AGP `9.5.3`, Kotlin `2.5.0`, KSP `2.3.16`, Compile SDK `37.2`, Target SDK `37`
+- Dropped deprecated AGP 9 flags in `gradle.properties`, set `-Xms512m`, enabled `org.gradle.tooling.parallel=true`
+- Aligned `kotlin-metadata-jvm` to `kotlin` version in `HiltConventionPlugin` (Hilt `2.61` + Kotlin `2.5.0`)
+- Removed redundant `-Xannotation-default-target=param-property` from `KotlinAndroid.kt`
+- Scoped `NonObservableLocale` lint disable to Compose modules and guarded `androidTestImplementation` BOM
+
+**Dependencies & API Migrations**
+- Upgraded to latest stable: Compose BOM `2026.12.00` (M3 `1.5.0`), Hilt `2.61`, Hilt Ext `1.4.0`, Room `2.8.5`, Ktor `3.6.3`, Vico `3.4.0`, AboutLibraries `15.3.0`, `kotlinx-datetime` `0.9.1`, `kotlinx-coroutines` `1.11.0`, `kotlinx-serialization-json` `1.13.0`, Protobuf `4.37.1` (plugin `0.10.1`), Firebase BOM `35.3.0`, AndroidX Lifecycle `2.11.1` / Navigation `2.10.2` / Work `2.12.0` / DataStore `1.3.0` / Core `1.20.0` / Tracing `2.0.5` / Baseline Profile `1.5.0`, MockK `1.14.13`, Turbine `1.2.1`, zip4j `2.12.0`
+- Migrated breaking/deprecated APIs: `FilledTonalToggleButton`, trailing-`content` `ListItem`, `rememberBottomSheetState`, `currentWindowAdaptiveInfoV2`, Vico 3 `vico.compose.*` & `columnModel`, AboutLibraries 15 `LibraryBadges`, `kotlinx-datetime` 0.9 `TimeZoneContext.System.currentTimeZone()`
+- Removed unused non-test deps (`accompanist-permissions`, `haze*`, `androidx-glance-*`, `vico-core`, `vico` in `:core:ui`, `androidx-benchmark-macro`, `kotlinx-coroutines-android`)
+
+**Bug & Lint Fixes**
+- Fixed Quick Record Snackbar race (`MainActivityViewModel.hideQuickRecordDialog()` no longer clears `Success`), UTC DatePicker offset (`ZoneOffset.UTC`), and `Weather`/`Activity` type mismatch (`REST` silent drop)
+- Fixed `SystemTrayNotifier` blocking reminders on API 26–32 and wired `/quick-record` & `/record` deep links in `MainActivity`
+- Unified all 21 predefined emotions in `PredefinedEmotions` (suffix `_desc`), `EmotionMappers`, `ExtendedColorScheme.moodColor`, and `EmotionProvider`
+- Added `StatisticsUiState.Error` handling, `SettingsScreen` `ON_RESUME` permission refresh, `RecordScreen` `SnackbarHost`, and `SliderState` migration (`EmotionIntensitySelector`)
+- Hardened `DatabaseTransferManager` (cursor/stream closing, Zip Slip validation, restart only on success) and switched BroadcastReceivers to `ContextCompat.RECEIVER_NOT_EXPORTED`
+- Removed unused template modules `core/network` (Ktor) and `work` (WorkManager `DeleteOutdatedRatesWorker`)
+- Fixed silent Flow catch bug in `InAppUpdateManagerImpl.kt`, duplicate `modifier` in `ListItem.kt`, `POST_NOTIFICATIONS` API 33 guard, `font_certs.xml` private override + `Typos`, `mipmap-anydpi/` move, unused colors/`isPreloadComplete`, `ModifierParameter` ordering, and `…` ellipsis across 5 locales
+
+**Tests, CI/CD & Docs**
+- Added JVM unit tests for `PredefinedEmotions`, `EmotionMappers`, `DatabaseTransferManager.validateZipEntries`, `MainActivityViewModel`, and `StatisticsViewModel`
+- Upgraded `ci.yml` to a 4-stage parallel pipeline (Preflight → parallel Build Logic / Unit Tests / Android Lint → parallel Debug APKs / Release & R8 → `CI Gate`) using shared `.github/actions/setup-gradle-env` (`checkout@v7`, `setup-java@v6`, `setup-gradle@v6` `cache-provider: basic`, `upload-artifact@v7`, `-PwarningsAsErrors=true`, HTML/SARIF reports)
+- Added `release.yml` (tag `vMAJOR.MINOR.PATCH` → signed `prodRelease` APK/AAB, R8 `mapping.txt`, SHA-256 checksums, `action-gh-release@v3`)
+- Added signing/version flags (`-Papp.requireSigning`, `-Papp.versionName`, `-Papp.versionCode`) in `app/build.gradle.kts`, plus `keystore.properties.example` and `.gitignore` rules
+- Trimmed and corrected all project markdown docs (`README.md`, `CLAUDE.md`, `docs/DESIGN_SYSTEM.md`, `.claude/*`)
+
 ### 2026-03-25: App Icon Redesign & Bug Fixes
 
 **Icon Redesign — "暖心脉动" (Warm Pulse)**

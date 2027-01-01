@@ -48,6 +48,7 @@ import com.lianglliu.hermoodbarometer.core.locales.R
 import com.lianglliu.hermoodbarometer.core.model.data.EmotionCount
 import com.lianglliu.hermoodbarometer.core.model.data.EmotionStatistics
 import com.lianglliu.hermoodbarometer.core.model.data.TimeRange
+import com.lianglliu.hermoodbarometer.core.ui.component.ErrorCard
 import com.lianglliu.hermoodbarometer.core.ui.component.LoadingState
 import com.lianglliu.hermoodbarometer.core.ui.component.emojiToLocalizedName
 
@@ -75,6 +76,18 @@ private fun StatisticsScreen(
         when (statisticsUiState) {
             StatisticsUiState.Loading -> {
                 LoadingState(modifier = Modifier.fillMaxSize().padding(paddingValues))
+            }
+
+            is StatisticsUiState.Error -> {
+                Box(
+                    modifier = Modifier.fillMaxSize().padding(paddingValues),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    ErrorCard(
+                        message = statisticsUiState.message,
+                        modifier = Modifier.padding(16.dp),
+                    )
+                }
             }
 
             is StatisticsUiState.Success -> {

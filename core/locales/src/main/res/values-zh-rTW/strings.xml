@@ -15,7 +15,7 @@
     <string name="record_mood">記錄心情</string>
     <string name="record_emotion">記錄情緒</string>
     <string name="emotion_intensity">情緒強度</string>
-    <string name="note_placeholder">記錄一些特別的事...</string>
+    <string name="note_placeholder">記錄一些特別的事…</string>
     <string name="save_record">保存</string>
     <string name="record_saved_successfully">心情保存成功</string>
 

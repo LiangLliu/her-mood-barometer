@@ -4,8 +4,13 @@ plugins {
 
 group = "com.lianglliu.hermoodbarometer.buildlogic"
 
+java {
+    sourceCompatibility = JavaVersion.VERSION_25
+    targetCompatibility = JavaVersion.VERSION_25
+}
+
 kotlin {
-    jvmToolchain(21)
+    jvmToolchain(25)
 }
 
 dependencies {

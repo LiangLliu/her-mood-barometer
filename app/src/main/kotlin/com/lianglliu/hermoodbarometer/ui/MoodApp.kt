@@ -20,7 +20,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult.ActionPerformed
 import androidx.compose.material3.Text
 import androidx.compose.material3.adaptive.WindowAdaptiveInfo
-import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
+import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteItem
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffold
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffoldDefaults
@@ -58,7 +58,7 @@ import kotlin.reflect.KClass
 @Composable
 fun MoodApp(
     appState: AppState,
-    windowAdaptiveInfo: WindowAdaptiveInfo = currentWindowAdaptiveInfo(),
+    windowAdaptiveInfo: WindowAdaptiveInfo = currentWindowAdaptiveInfoV2(),
     viewModel: MainActivityViewModel = hiltViewModel(),
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
@@ -111,9 +111,11 @@ fun MoodApp(
         when (saveState) {
             is QuickRecordSaveState.Success -> {
                 snackbarHostState.showSnackbar(message = recordSavedMessage, duration = Short)
+                viewModel.consumeQuickRecordSaveState()
             }
             is QuickRecordSaveState.Error -> {
                 snackbarHostState.showSnackbar(message = saveState.message, duration = Short)
+                viewModel.consumeQuickRecordSaveState()
             }
             else -> {}
         }
@@ -263,8 +265,8 @@ fun MoodApp(
                     emotionId = emotion.id,
                     emotionName = emotion.name,
                     emotionEmoji = emotion.emoji,
-                    weather = weather.name,
-                    activities = activities.map { it.name },
+                    weather = weather,
+                    activities = activities,
                     note = note,
                     timestamp = dateTime,
                 )

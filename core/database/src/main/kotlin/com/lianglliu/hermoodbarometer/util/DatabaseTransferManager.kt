@@ -21,65 +21,106 @@ constructor(
 ) {
 
     fun export(backupFileUri: Uri) {
+        val dbFiles = dbFiles()
+        val backupZipFile = dbFiles.backupZipFile
         try {
-            val dbFiles = dbFiles()
+            backupZipFile.delete()
             checkpoint()
 
-            ZipFile(dbFiles.backupZipFile)
-                .addFiles(listOf(dbFiles.dbFile, dbFiles.walFile, dbFiles.shmFile))
+            val filesToZip =
+                buildList {
+                    add(dbFiles.dbFile)
+                    dbFiles.walFile.takeIf { it.exists() }?.let(::add)
+                    dbFiles.shmFile.takeIf { it.exists() }?.let(::add)
+                }
+            ZipFile(backupZipFile).addFiles(filesToZip)
 
-            val outputStream = context.contentResolver.openOutputStream(backupFileUri)!!
-            Files.copy(dbFiles.backupZipFile?.toPath(), outputStream)
+            val outputStream =
+                context.contentResolver.openOutputStream(backupFileUri)
+                    ?: throw IOException("Unable to open output stream for backup URI")
+            outputStream.use { Files.copy(backupZipFile.toPath(), it) }
         } catch (e: IOException) {
             Timber.e(e, "Failed to export the database.")
+        } finally {
+            backupZipFile.delete()
         }
     }
 
     fun import(backupFileUri: Uri, restart: Boolean = true) {
+        val dbFiles = dbFiles()
+        val backupZipFile = dbFiles.backupZipFile
+        var importSucceeded = false
         try {
-            val dbFiles = dbFiles()
+            backupZipFile.delete()
 
-            dbFiles.backupZipFile?.delete()
+            val inputStream =
+                context.contentResolver.openInputStream(backupFileUri)
+                    ?: throw IOException("Unable to open input stream for backup URI")
+            inputStream.use { Files.copy(it, backupZipFile.toPath()) }
 
-            val inputStream = context.contentResolver.openInputStream(backupFileUri)!!
-            Files.copy(inputStream, dbFiles.backupZipFile?.toPath())
+            val targetDir =
+                dbFiles.dbFile.parentFile
+                    ?: throw IOException("Database directory is unavailable")
+            val zipFile = ZipFile(backupZipFile)
+            validateZipEntries(zipFile, targetDir)
 
             dbFiles.dbFile.delete()
-            dbFiles.walFile?.delete()
-            dbFiles.shmFile?.delete()
+            dbFiles.walFile.delete()
+            dbFiles.shmFile.delete()
 
-            ZipFile(dbFiles.backupZipFile).extractAll(dbFiles.dbFile.parent)
+            zipFile.extractAll(targetDir.absolutePath)
             checkpoint()
-        } catch (e: IOException) {
+            importSucceeded = true
+        } catch (e: Exception) {
             Timber.e(e, "Failed to import the database.")
+        } finally {
+            backupZipFile.delete()
         }
 
-        if (restart) {
-            val intent = context.packageManager.getLaunchIntentForPackage(context.packageName)
-            intent!!.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP)
-            context.startActivity(intent)
-            exitProcess(0)
+        if (restart && importSucceeded) {
+            val intent =
+                context.packageManager.getLaunchIntentForPackage(context.packageName)?.apply {
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+                }
+            if (intent != null) {
+                context.startActivity(intent)
+                exitProcess(0)
+            }
         }
     }
 
     private fun checkpoint() {
         val db = databaseOpenHelper.writableDatabase
-        db.query("PRAGMA wal_checkpoint(FULL);")
-        db.query("PRAGMA wal_checkpoint(TRUNCATE);")
+        db.query("PRAGMA wal_checkpoint(FULL);").use { it.moveToFirst() }
+        db.query("PRAGMA wal_checkpoint(TRUNCATE);").use { it.moveToFirst() }
     }
 
-    private fun dbFiles() =
-        DbFiles(
-            dbFile = File(databaseOpenHelper.readableDatabase.path!!),
-            walFile = File(databaseOpenHelper.readableDatabase.path + "-wal"),
-            shmFile = File(databaseOpenHelper.readableDatabase.path + "-shm"),
-            backupZipFile = File(databaseOpenHelper.readableDatabase.path + ".zip"),
+    private fun dbFiles(): DbFiles {
+        val dbPath =
+            databaseOpenHelper.readableDatabase.path
+                ?: throw IOException("Database path is unavailable")
+        return DbFiles(
+            dbFile = File(dbPath),
+            walFile = File("$dbPath-wal"),
+            shmFile = File("$dbPath-shm"),
+            backupZipFile = File("$dbPath.zip"),
         )
+    }
+}
+
+internal fun validateZipEntries(zipFile: ZipFile, targetDir: File) {
+    val targetCanonicalPath = targetDir.canonicalPath + File.separator
+    for (header in zipFile.fileHeaders) {
+        val resolvedCanonicalPath = File(targetDir, header.fileName).canonicalPath
+        if (!resolvedCanonicalPath.startsWith(targetCanonicalPath)) {
+            throw SecurityException("Invalid zip entry path: ${header.fileName}")
+        }
+    }
 }
 
 data class DbFiles(
     val dbFile: File,
-    val walFile: File?,
-    val shmFile: File?,
-    val backupZipFile: File?,
+    val walFile: File,
+    val shmFile: File,
+    val backupZipFile: File,
 )

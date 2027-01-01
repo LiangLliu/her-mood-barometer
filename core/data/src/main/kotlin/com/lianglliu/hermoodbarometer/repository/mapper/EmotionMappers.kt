@@ -73,7 +73,7 @@ fun List<Emotion>.toEntities(): List<EmotionEntity> = map { it.toEntity() }
 /**
  * Get emotion name resource ID from resource key
  */
-private fun getEmotionNameResourceId(resourceKey: String): Int {
+internal fun getEmotionNameResourceId(resourceKey: String): Int {
     return when (resourceKey) {
         "happy" -> LocalesR.string.emotion_happy
         "sad" -> LocalesR.string.emotion_sad
@@ -85,6 +85,17 @@ private fun getEmotionNameResourceId(resourceKey: String): Int {
         "confused" -> LocalesR.string.emotion_confused
         "grateful" -> LocalesR.string.emotion_grateful
         "lonely" -> LocalesR.string.emotion_lonely
+        "thinking" -> LocalesR.string.emotion_thinking
+        "confident" -> LocalesR.string.emotion_confident
+        "celebrating" -> LocalesR.string.emotion_celebrating
+        "fearful" -> LocalesR.string.emotion_fearful
+        "dissatisfied" -> LocalesR.string.emotion_dissatisfied
+        "stressed" -> LocalesR.string.emotion_stressed
+        "wronged" -> LocalesR.string.emotion_wronged
+        "satisfied" -> LocalesR.string.emotion_satisfied
+        "helpless" -> LocalesR.string.emotion_helpless
+        "embarrassed" -> LocalesR.string.emotion_embarrassed
+        "silent" -> LocalesR.string.emotion_silent
         else -> 0
     }
 }
@@ -92,7 +103,7 @@ private fun getEmotionNameResourceId(resourceKey: String): Int {
 /**
  * Get emotion description resource ID from resource key
  */
-private fun getEmotionDescriptionResourceId(resourceKey: String): Int {
+internal fun getEmotionDescriptionResourceId(resourceKey: String): Int {
     return when (resourceKey) {
         "happy" -> LocalesR.string.emotion_happy_desc
         "sad" -> LocalesR.string.emotion_sad_desc
@@ -104,6 +115,17 @@ private fun getEmotionDescriptionResourceId(resourceKey: String): Int {
         "confused" -> LocalesR.string.emotion_confused_desc
         "grateful" -> LocalesR.string.emotion_grateful_desc
         "lonely" -> LocalesR.string.emotion_lonely_desc
+        "thinking" -> LocalesR.string.emotion_thinking_desc
+        "confident" -> LocalesR.string.emotion_confident_desc
+        "celebrating" -> LocalesR.string.emotion_celebrating_desc
+        "fearful" -> LocalesR.string.emotion_fearful_desc
+        "dissatisfied" -> LocalesR.string.emotion_dissatisfied_desc
+        "stressed" -> LocalesR.string.emotion_stressed_desc
+        "wronged" -> LocalesR.string.emotion_wronged_desc
+        "satisfied" -> LocalesR.string.emotion_satisfied_desc
+        "helpless" -> LocalesR.string.emotion_helpless_desc
+        "embarrassed" -> LocalesR.string.emotion_embarrassed_desc
+        "silent" -> LocalesR.string.emotion_silent_desc
         else -> 0
     }
 }

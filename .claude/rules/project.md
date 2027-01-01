@@ -1,39 +1,29 @@
 # Project Rules
 
-## Always-On Constraints
-- Use `jakarta.inject` (not `javax.inject`)
-- Use `Timber` (never `android.util.Log`)
-- Use `stringResource(R.string.xxx)` (never hardcoded strings)
-- Use sealed interface for UiState (Loading/Success/Error)
-- Never log identifiable content or diary notes (even with Timber)
-- Local storage: prefer encryption (Keystore / EncryptedFile)
-- Cloud backup: require explicit user consent + E2E encryption
-- ViewModel injects UseCases, not Repositories
+## Constraints
+- Use `jakarta.inject`, not `javax.inject`
+- Use `Timber`, never `android.util.Log`
+- Use `stringResource(R.string.xxx)`, no hardcoded UI text
+- Use sealed interface for `UiState` (`Loading`/`Success`/`Error`)
+- Never log personal data or diary notes (not even with Timber)
+- Prefer Keystore / `EncryptedFile` for sensitive local storage
+- Cloud backup requires explicit user consent + E2E encryption
+- ViewModels inject UseCases, not Repositories
 
-## Commit
-- Never commit unless user says "提交" or "commit"
-- Never include `Co-Authored-By:` in commit messages
-- Conventional Commits in English: `feat:`, `fix:`, `refactor:`, `test:`, `docs:`, `chore:`
-- Exclude `docs/superpowers/` from commits
-- Stage specific files by name, never `git add -A` or `git add .`
+## Git
+- Only commit when the user asks ("提交" / "commit")
+- No `Co-Authored-By:` lines
+- Conventional Commits in English (`feat:`, `fix:`, `refactor:`, `test:`, `docs:`, `chore:`)
+- Exclude `docs/superpowers/`
+- Stage files by name, never `git add -A` or `git add .`
 
-## Code Navigation — LSP First
-For Kotlin/Java files, prefer LSP over Grep/Read:
-- `documentSymbol` → understand file structure (classes, methods, properties)
-- `workspaceSymbol` → find symbols across modules
-- `goToDefinition` / `goToImplementation` → trace code flow
-- `hover` → get type info and documentation
-- `incomingCalls` / `outgoingCalls` → understand call chains
-- `findReferences` → find all usages of a symbol
+## Code Navigation
+Prefer LSP for Kotlin/Java (`documentSymbol`, `workspaceSymbol`, `goToDefinition`, `goToImplementation`, `hover`, `incomingCalls`/`outgoingCalls`, `findReferences`). Fall back to Grep/Read if unavailable.
 
-If LSP returns errors or incomplete results (server not ready, index not built), fall back to Grep/Read.
-
-## Dynamic Docs — Read on demand
-When working on a topic below, **read the corresponding doc first** before making changes:
-
-| Topic | Read |
+## Docs (read on demand)
+| Topic | File |
 |-------|------|
-| Colors, themes, typography, icon, splash | `docs/DESIGN_SYSTEM.md` |
-| UI mockup reference | `docs/design/preview.html` |
-| Icon design reference | `docs/design/icon_preview.html` |
-| Version history, what's been done | `docs/CHANGELOG.md` |
+| Colors, theme, typography, icon, splash | `docs/DESIGN_SYSTEM.md` |
+| UI mockup | `docs/design/preview.html` |
+| Icon mockup | `docs/design/icon_preview.html` |
+| History | `docs/CHANGELOG.md` |

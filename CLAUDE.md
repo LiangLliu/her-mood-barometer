@@ -1,31 +1,36 @@
 # CLAUDE.md
 
-This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
-
 ## Build & Test
 
 ```bash
 ./gradlew assembleDemoDebug              # Dev build
-./gradlew assembleProdRelease            # Release build
-./gradlew test                           # All unit tests
+./gradlew assembleProdRelease            # Release APK
+./gradlew bundleProdRelease              # Release AAB
+./gradlew test                           # Unit tests
 ./gradlew :core:domain:test              # Single module test
 ./gradlew connectedAndroidTest           # Instrumented tests
-./gradlew lint                           # Android lint
+./gradlew lintDemoDebug                  # Lint (CI variant)
+./gradlew lint                           # Lint (all variants)
+./scripts/check_i18n_consistency.sh      # 5-locale string check
 ```
 
-Build requires **JVM 21** and **4GB+ heap** (configured in gradle.properties).
+Requires **JDK 25** (`.java-version`, `gradle/gradle-daemon-jvm.properties`, Foojay resolver) and **4GB+ heap** (`gradle.properties`).
 
-## Project Structure
+## Structure
 
-- **Architecture**: Clean Architecture (UI → Domain → Data), MVVM + Compose, Hilt DI
-- **Modules**: `feature/*` (UI), `core/domain` (UseCases), `core/data` (Repositories), `core/database` (Room), `core/datastore` (Proto DataStore), `core/designsystem` (Theme)
-- **i18n**: 5 locales (en, zh-CN, zh-TW, ja, ko). Use `/i18n` skill when adding strings.
-- **Verification**: Use `/verify` skill to run lint + tests before committing.
+- Clean Architecture (`UI → Domain → Data`), MVVM + Compose, Hilt (`jakarta.inject`)
+- Modules: `app`, `feature/*`, `core/*` (incl. `core/datastore-proto`), `build-logic`
+- Tests: JVM unit tests in `core/model`, `core/data`, `core/database`, `feature/statistics`, `app`
+- i18n: 5 locales in `core/locales/src/main/res/` (use `/i18n`)
+- Pre-commit checks: use `/verify`
 
 ## Gotchas
 
-- Build variants: `demo`/`prod` flavors × `debug`/`release` types. Default dev variant is `demoDebug`.
-- Room uses `fallbackToDestructiveMigration(dropAllTables = true)` in dev — provide proper `Migration` for production schema changes.
-- Firebase/google-services plugin is commented out in build files.
-- Versions: Kotlin 2.3.20, AGP 9.0.1, Gradle 9.1.0, Target SDK 36, Min SDK 26.
-- Locale switch uses `configChanges="locale|layoutDirection"` (no Activity recreation). In Composables, key `remember` on `LocalConfiguration.current` (not `context`) for locale-dependent data.
+- Variants: `demo`/`prod` × `debug`/`release`. Default dev variant: `demoDebug`.
+- Versions: Kotlin `2.5.0`, AGP `9.5.3`, Gradle `9.9.4`, Compile SDK `37.2`, Target SDK `37`, Min SDK `26`.
+- Hilt + Kotlin 2.5.0: `HiltConventionPlugin` forces `kotlin-metadata-jvm` to match `kotlin` version in `libs.versions.toml` so Hilt `2.61` can read 2.5.0 metadata.
+- Room uses `fallbackToDestructiveMigration(dropAllTables = true)` — add proper `Migration` before prod schema changes.
+- Firebase/google-services plugin is commented out.
+- Release signing (`app/build.gradle.kts`): reads `keystore.properties` or env vars (`KEYSTORE_PATH`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`); supports `-Papp.requireSigning=true`, `-Papp.versionName`, `-Papp.versionCode`; falls back to `debug` signing locally if unconfigured.
+- Locale switch uses `configChanges="locale|layoutDirection"` (no recreate) — key `remember` on `LocalConfiguration.current`, not `context`.
+- Upgraded APIs: `kotlinx-datetime` 0.9 uses `TimeZoneContext.System.currentTimeZone()`; Vico 3 uses `vico.compose.*` + `columnModel { series(...) }`; M3 1.5 uses `FilledTonalToggleButton`, `rememberBottomSheetState`, trailing-`content` `ListItem`; Adaptive 1.3 uses `currentWindowAdaptiveInfoV2()`; AboutLibraries 15 uses `LibraryBadges(description = true)`.

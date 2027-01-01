@@ -28,7 +28,7 @@ class AndroidLibraryConventionPlugin : Plugin<Project> {
                 disableUnnecessaryAndroidTests(target)
             }
             dependencies {
-                "testImplementation"(kotlin("test"))
+                "testImplementation"(kotlin("test-junit"))
 
                 "implementation"(libs.findLibrary("androidx.tracing").get())
                 "implementation"(libs.findLibrary("timber").get())

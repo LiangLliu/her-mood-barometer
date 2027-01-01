@@ -4,10 +4,10 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilledTonalToggleButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.ToggleButtonDefaults
-import androidx.compose.material3.TonalToggleButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -27,7 +27,7 @@ fun CsTonalToggleButton(
 ) {
     val hapticFeedback = LocalHapticFeedback.current
 
-    TonalToggleButton(
+    FilledTonalToggleButton(
         checked = checked,
         onCheckedChange = { isChecked ->
             hapticFeedback.performHapticFeedback(
@@ -36,7 +36,6 @@ fun CsTonalToggleButton(
             onCheckedChange(isChecked)
         },
         modifier = modifier,
-        shapes = ToggleButtonDefaults.shapes(),
     ) {
         Icon(
             imageVector = icon,

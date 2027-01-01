@@ -38,11 +38,12 @@ import com.lianglliu.hermoodbarometer.core.locales.R
 @Composable
 fun ScreenContainer(
     title: String,
-    subtitle: String? = null,
     modifier: Modifier = Modifier,
+    subtitle: String? = null,
     navigationIcon: @Composable (() -> Unit)? = null,
     actions: @Composable (RowScope.() -> Unit)? = null,
     floatingActionButton: @Composable (() -> Unit)? = null,
+    snackbarHost: @Composable () -> Unit = {},
     contentPadding: PaddingValues = PaddingValues(16.dp),
     content: LazyListScope.() -> Unit,
 ) {
@@ -80,6 +81,7 @@ fun ScreenContainer(
             )
         },
         floatingActionButton = floatingActionButton ?: {},
+        snackbarHost = snackbarHost,
         containerColor = MaterialTheme.colorScheme.background,
         contentColor = MaterialTheme.colorScheme.onBackground,
     ) { innerPadding ->
@@ -99,6 +101,7 @@ fun ScreenContainerWithBack(
     subtitle: String? = null,
     actions: @Composable (RowScope.() -> Unit)? = null,
     floatingActionButton: @Composable (() -> Unit)? = null,
+    snackbarHost: @Composable () -> Unit = {},
     contentPadding: PaddingValues = PaddingValues(16.dp),
     content: LazyListScope.() -> Unit,
 ) {
@@ -120,6 +123,7 @@ fun ScreenContainerWithBack(
         },
         actions = actions,
         floatingActionButton = floatingActionButton,
+        snackbarHost = snackbarHost,
         contentPadding = contentPadding,
         content = content,
     )
@@ -134,6 +138,7 @@ fun SimpleScreenContainer(
     onNavigateBack: () -> Unit,
     actions: @Composable (RowScope.() -> Unit)? = null,
     floatingActionButton: @Composable (() -> Unit)? = null,
+    snackbarHost: @Composable () -> Unit = {},
     content: @Composable () -> Unit,
 ) {
     val pageTitleDescription = stringResource(R.string.cd_page_title, title)
@@ -172,6 +177,7 @@ fun SimpleScreenContainer(
             )
         },
         floatingActionButton = floatingActionButton ?: {},
+        snackbarHost = snackbarHost,
         containerColor = MaterialTheme.colorScheme.background,
         contentColor = MaterialTheme.colorScheme.onBackground,
     ) { innerPadding ->
@@ -191,6 +197,7 @@ fun FullScreenLazyColumnContainer(
     modifier: Modifier = Modifier,
     actions: @Composable (RowScope.() -> Unit)? = null,
     floatingActionButton: @Composable (() -> Unit)? = null,
+    snackbarHost: @Composable () -> Unit = {},
     contentPadding: PaddingValues = PaddingValues(16.dp),
     content: LazyListScope.() -> Unit,
 ) {
@@ -230,6 +237,7 @@ fun FullScreenLazyColumnContainer(
             )
         },
         floatingActionButton = floatingActionButton ?: {},
+        snackbarHost = snackbarHost,
         containerColor = MaterialTheme.colorScheme.background,
         contentColor = MaterialTheme.colorScheme.onBackground,
     ) { innerPadding ->

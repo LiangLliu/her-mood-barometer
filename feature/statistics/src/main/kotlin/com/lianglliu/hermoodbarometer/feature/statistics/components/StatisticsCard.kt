@@ -23,8 +23,8 @@ import com.lianglliu.hermoodbarometer.core.ui.component.StatisticItem
 @Composable
 fun StatisticsCard(
     statistics: EmotionStatistics?,
-    isLoading: Boolean = false,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    isLoading: Boolean = false
 ) {
     Card(
         modifier = modifier.fillMaxWidth()

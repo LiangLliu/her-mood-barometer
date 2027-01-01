@@ -42,6 +42,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lianglliu.hermoodbarometer.core.designsystem.component.ScreenHeader
 import com.lianglliu.hermoodbarometer.core.designsystem.icon.Emojis
@@ -115,12 +117,17 @@ private fun SettingsScreenContent(
     val context = LocalContext.current
     val colors = ExtendedTheme.colors
 
+    var notificationsEnabled by remember {
+        mutableStateOf(PermissionHelpers.notificationsEnabled(context))
+    }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        notificationsEnabled = PermissionHelpers.notificationsEnabled(context)
+    }
+
     val isNotificationBlocked =
-        if (settingsState is SettingsUiState.Success && settingsState.settings.isReminderEnabled) {
-            !PermissionHelpers.notificationsEnabled(context)
-        } else {
-            false
-        }
+        settingsState is SettingsUiState.Success &&
+            settingsState.settings.isReminderEnabled &&
+            !notificationsEnabled
 
     Scaffold(
         topBar = {

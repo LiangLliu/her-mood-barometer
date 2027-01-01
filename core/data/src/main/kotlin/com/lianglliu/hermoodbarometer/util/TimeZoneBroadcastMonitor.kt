@@ -6,6 +6,7 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.os.Build.VERSION
 import android.os.Build.VERSION_CODES
+import androidx.core.content.ContextCompat
 import androidx.tracing.trace
 import com.lianglliu.hermoodbarometer.core.common.concurrency.AppDispatchers
 import com.lianglliu.hermoodbarometer.core.common.concurrency.Dispatcher
@@ -25,6 +26,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.shareIn
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
 import kotlinx.datetime.toKotlinTimeZone
 
 /**
@@ -42,7 +44,7 @@ constructor(
 
     override val currentTimeZone: SharedFlow<TimeZone> =
         callbackFlow {
-                trySend(TimeZone.currentSystemDefault())
+                trySend(TimeZoneContext.System.currentTimeZone())
 
                 // Registers BroadcastReceiver for the TimeZone changes
                 val receiver =
@@ -64,19 +66,24 @@ constructor(
 
                             // If there isn't a zoneId in the intent, fallback to the systemDefault,
                             // which should also reflect the change
-                            trySend(zoneIdFromIntent ?: TimeZone.currentSystemDefault())
+                            trySend(zoneIdFromIntent ?: TimeZoneContext.System.currentTimeZone())
                         }
                     }
 
                 trace("TimeZoneBroadcastReceiver.register") {
-                    context.registerReceiver(receiver, IntentFilter(Intent.ACTION_TIMEZONE_CHANGED))
+                    ContextCompat.registerReceiver(
+                        context,
+                        receiver,
+                        IntentFilter(Intent.ACTION_TIMEZONE_CHANGED),
+                        ContextCompat.RECEIVER_NOT_EXPORTED,
+                    )
                 }
 
                 // Send here again, because registering the Broadcast Receiver can take up to
                 // several milliseconds.
                 // This way, we can reduce the likelihood that a TZ change wouldn't be caught with
                 // the Broadcast Receiver.
-                trySend(TimeZone.currentSystemDefault())
+                trySend(TimeZoneContext.System.currentTimeZone())
 
                 awaitClose { context.unregisterReceiver(receiver) }
             }

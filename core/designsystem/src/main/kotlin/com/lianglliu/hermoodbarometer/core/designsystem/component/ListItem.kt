@@ -25,19 +25,19 @@ fun ListItem(
     trailingContent: @Composable (() -> Unit)? = null,
 ) {
     ListItem(
-        headlineContent = headlineContent,
         modifier = modifier
             .clip(RoundedCornerShape(18.dp))
             .then(
-                if (onClick != null) Modifier.clickable { onClick() } else modifier
+                if (onClick != null) Modifier.clickable { onClick() } else Modifier
             ),
-        overlineContent = overlineContent,
-        supportingContent = supportingContent,
         leadingContent = leadingContent,
         trailingContent = trailingContent,
+        overlineContent = overlineContent,
+        supportingContent = supportingContent,
         colors = ListItemDefaults.colors(
             containerColor = Color.Transparent,
         ),
+        content = headlineContent,
     )
 }
 
@@ -54,7 +54,6 @@ fun ToggableListItem(
 ) {
     val hapticFeedback = LocalHapticFeedback.current
     ListItem(
-        headlineContent = headlineContent,
         modifier = modifier
             .clip(RoundedCornerShape(18.dp))
             .then(
@@ -70,15 +69,16 @@ fun ToggableListItem(
                         role = Role.Switch,
                     )
                 } else {
-                    modifier
+                    Modifier
                 }
             ),
-        overlineContent = overlineContent,
-        supportingContent = supportingContent,
         leadingContent = leadingContent,
         trailingContent = trailingContent,
+        overlineContent = overlineContent,
+        supportingContent = supportingContent,
         colors = ListItemDefaults.colors(
             containerColor = Color.Transparent,
         ),
+        content = headlineContent,
     )
 }

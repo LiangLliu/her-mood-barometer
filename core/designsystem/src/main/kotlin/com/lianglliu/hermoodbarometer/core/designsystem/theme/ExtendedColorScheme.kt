@@ -37,16 +37,27 @@ data class ExtendedColorScheme(
 
 fun ExtendedColorScheme.moodColor(emotionResourceKey: String): MoodColorMapping =
     when (emotionResourceKey) {
-        "happy" -> MoodColorMapping(amber, amberSoft, amberBg)
+        "happy",
+        "confident",
+        "satisfied",
+        "celebrating" -> MoodColorMapping(amber, amberSoft, amberBg)
         "calm",
         "grateful" -> MoodColorMapping(sage, sageSoft, sageBg)
         "anxious",
         "angry",
-        "excited" -> MoodColorMapping(accent, accentSoft, accentBg)
+        "excited",
+        "stressed",
+        "dissatisfied" -> MoodColorMapping(accent, accentSoft, accentBg)
         "tired",
-        "confused" -> MoodColorMapping(lavender, lavenderSoft, lavenderBg)
+        "confused",
+        "thinking",
+        "silent",
+        "helpless" -> MoodColorMapping(lavender, lavenderSoft, lavenderBg)
         "sad",
-        "lonely" -> MoodColorMapping(rose, roseSoft, roseBg)
+        "lonely",
+        "fearful",
+        "wronged",
+        "embarrassed" -> MoodColorMapping(rose, roseSoft, roseBg)
         else -> MoodColorMapping(accent, accentSoft, accentBg)
     }
 

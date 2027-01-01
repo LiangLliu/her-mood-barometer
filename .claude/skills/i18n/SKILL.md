@@ -1,13 +1,11 @@
 ---
 name: i18n
-description: Add or update internationalized strings across all 5 supported locales (zh-CN, zh-TW, en, ja, ko). Use when adding new user-facing text or modifying existing strings.
+description: Add or update strings across all 5 locales (en, zh-CN, zh-TW, ja, ko). Use for any user-facing text change.
 ---
 
-This project supports 5 locales. All string resources live under `core/locales/src/main/res/`.
+Files live under `core/locales/src/main/res/`:
 
-## Locale Files
-
-| Locale | Path |
+| Locale | File |
 |--------|------|
 | English (default) | `values/strings.xml` |
 | Simplified Chinese | `values-zh-rCN/strings.xml` |
@@ -15,23 +13,13 @@ This project supports 5 locales. All string resources live under `core/locales/s
 | Japanese | `values-ja-rJP/strings.xml` |
 | Korean | `values-ko-rKR/strings.xml` |
 
-## Workflow
-
-When the user provides new strings or asks to add UI text (via `$ARGUMENTS` or in conversation):
-
-1. **Add the English default** to `values/strings.xml`
-2. **Translate** to all 4 other locales with natural, native-sounding translations (not machine-literal)
-3. **Add translations** to each locale's `strings.xml`
-4. **Verify** all 5 files have the same string keys in the same order
-5. **Remind** the user to use `stringResource(R.string.xxx)` in Compose code
-
-## Translation Guidelines
-
-- zh-CN: Use mainland Simplified Chinese conventions
-- zh-TW: Use Taiwan Traditional Chinese conventions (not just character conversion)
-- ja: Use polite/standard Japanese (desu/masu form for UI)
-- ko: Use standard Korean honorific form
-
-## Bulk Update
-
-If modifying existing strings, read all 5 files first to ensure consistency, then update all of them together.
+## Steps
+1. Read all 5 files if editing existing keys.
+2. Add/update English default in `values/strings.xml`.
+3. Add natural translations to the other 4 files in the exact same key order:
+   - `zh-CN`: mainland Simplified Chinese
+   - `zh-TW`: Taiwan Traditional Chinese (not raw char conversion)
+   - `ja`: polite standard UI form (です/ます)
+   - `ko`: standard honorific form
+4. Run `./scripts/check_i18n_consistency.sh` to verify keys and `string-array` order match across all 5 files.
+5. Use `stringResource(R.string.xxx)` in Compose code.

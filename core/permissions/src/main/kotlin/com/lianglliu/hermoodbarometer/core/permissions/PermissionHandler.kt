@@ -52,12 +52,16 @@ fun PermissionHandler(
                 hasRequestedRuntimePermission = true
                 // User denied - check if we should show rationale or go to settings
                 val shouldShowRationale =
-                    activity?.let {
-                        ActivityCompat.shouldShowRequestPermissionRationale(
-                            it,
-                            Manifest.permission.POST_NOTIFICATIONS,
-                        )
-                    } ?: false
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                        activity?.let {
+                            ActivityCompat.shouldShowRequestPermissionRationale(
+                                it,
+                                Manifest.permission.POST_NOTIFICATIONS,
+                            )
+                        } ?: false
+                    } else {
+                        false
+                    }
 
                 if (!shouldShowRationale) {
                     // Permanently denied - show dialog to go to settings

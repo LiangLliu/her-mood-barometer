@@ -13,6 +13,10 @@ pluginManagement {
     }
 }
 
+plugins {
+    id("org.gradle.toolchains.foojay-resolver-convention") version "1.0.0"
+}
+
 dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
     repositories {
@@ -53,8 +57,6 @@ include(":core:locales")
 
 include(":core:model")
 
-include(":core:network")
-
 include(":core:notifications")
 
 include(":core:permissions")
@@ -72,5 +74,3 @@ include(":feature:calendar")
 include(":feature:statistics")
 
 include(":feature:settings")
-
-include(":work")

@@ -1,5 +1,6 @@
 package com.lianglliu.hermoodbarometer
 
+import com.android.build.api.dsl.ApplicationExtension
 import com.android.build.api.dsl.CommonExtension
 import org.gradle.api.Project
 import org.gradle.api.provider.Provider
@@ -11,11 +12,14 @@ import org.jetbrains.kotlin.compose.compiler.gradle.ComposeCompilerGradlePluginE
 internal fun Project.configureAndroidCompose(commonExtension: CommonExtension) {
     commonExtension.apply {
         buildFeatures.compose = true
+        lint.disable += "NonObservableLocale"
 
         dependencies {
             val bom = libs.findLibrary("androidx-compose-bom").get()
             "api"(platform(bom))
-            "androidTestImplementation"(platform(bom))
+            if (commonExtension is ApplicationExtension || projectDir.resolve("src/androidTest").exists()) {
+                "androidTestImplementation"(platform(bom))
+            }
             "implementation"(libs.findLibrary("androidx-compose-ui-tooling-preview").get())
             "debugImplementation"(libs.findLibrary("androidx-compose-ui-tooling").get())
         }

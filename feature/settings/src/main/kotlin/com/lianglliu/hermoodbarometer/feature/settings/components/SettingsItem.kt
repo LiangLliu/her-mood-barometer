@@ -26,19 +26,7 @@ fun SettingsItem(
     }
 
     ListItem(
-        headlineContent = {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.bodyLarge
-            )
-        },
-        supportingContent = {
-            Text(
-                text = subtitle,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        },
+        modifier = clickableModifier,
         leadingContent = {
             Icon(
                 imageVector = icon,
@@ -47,6 +35,18 @@ fun SettingsItem(
             )
         },
         trailingContent = trailing,
-        modifier = clickableModifier
+        supportingContent = {
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        },
+        content = {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.bodyLarge
+            )
+        }
     )
 }

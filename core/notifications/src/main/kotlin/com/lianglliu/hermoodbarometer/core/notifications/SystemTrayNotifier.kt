@@ -9,6 +9,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager.PERMISSION_GRANTED
+import android.os.Build
 import androidx.core.app.ActivityCompat.checkSelfPermission
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
@@ -32,13 +33,21 @@ constructor(@ApplicationContext private val context: Context) : Notifier {
 
     override fun postDailyReminderNotification(): Unit =
         with(context) {
-            if (checkSelfPermission(this, permission.POST_NOTIFICATIONS) != PERMISSION_GRANTED)
+            val notificationManager = NotificationManagerCompat.from(this)
+            if (!notificationManager.areNotificationsEnabled()) return
+            if (
+                Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                    checkSelfPermission(this, permission.POST_NOTIFICATIONS) != PERMISSION_GRANTED
+            ) {
                 return
+            }
 
-            // Pick random title and text
+            // Pick daily title and text
             val titles = resources.getStringArray(localesR.array.notification_titles)
             val texts = resources.getStringArray(localesR.array.notification_texts)
-            val index = (System.currentTimeMillis() / (24 * 60 * 60 * 1000)).toInt() % titles.size
+            val pairCount = minOf(titles.size, texts.size)
+            if (pairCount == 0) return
+            val index = ((System.currentTimeMillis() / (24 * 60 * 60 * 1000)) % pairCount).toInt()
 
             // Quick record action
             val quickRecordIntent =
@@ -71,7 +80,6 @@ constructor(@ApplicationContext private val context: Context) : Notifier {
                 )
             }
 
-            val notificationManager = NotificationManagerCompat.from(this)
             @Suppress("MissingPermission")
             notificationManager.notify(MOOD_REMINDER_NOTIFICATION_ID, notification)
         }

@@ -1,7 +1,6 @@
 package com.lianglliu.hermoodbarometer
 
 import android.app.Application
-import com.lianglliu.hermoodbarometer.initializer.DeleteOutdatedRates
 import dagger.hilt.android.HiltAndroidApp
 import timber.log.Timber
 
@@ -14,7 +13,5 @@ class MoodApplication : Application() {
         if (BuildConfig.DEBUG) {
             Timber.plant(Timber.DebugTree())
         }
-
-        DeleteOutdatedRates.initialize(context = this)
     }
 }

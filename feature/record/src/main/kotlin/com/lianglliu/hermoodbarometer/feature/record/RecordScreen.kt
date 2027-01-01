@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -66,6 +67,7 @@ fun RecordScreen(viewModel: RecordViewModel = hiltViewModel()) {
     ScreenContainer(
         title = stringResource(R.string.record_title),
         subtitle = stringResource(R.string.record_subtitle),
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         modifier = Modifier.imePadding(),
     ) {
         // DateTime pills

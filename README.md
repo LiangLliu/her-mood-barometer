@@ -2,76 +2,70 @@
 
 [![CI](https://github.com/LiangLliu/her-mood-barometer/actions/workflows/ci.yml/badge.svg)](https://github.com/LiangLliu/her-mood-barometer/actions/workflows/ci.yml)
 
-**她的晴雨表** — A beautiful mood tracker with journal-like design, mood trends, and multi-language support.
+**她的晴雨表** — Android mood tracker built with Jetpack Compose.
 
 ## Features
 
-- Record daily emotions with intensity levels and diary notes
-- Calendar view with mood visualization
-- Statistics and trend analysis (line + bar charts)
-- 20+ predefined emotions with custom emotion support
-- Daily reminder notifications with warm, encouraging messages
-- 5 language support (English, 简体中文, 繁體中文, 日本語, 한국어)
-- 3 color schemes (Warm Sun / Azure Sea / Flower Whisper) + Dynamic theming
-- Light and dark mode
+- Log daily emotions with intensity (1–5) and notes
+- Calendar view and diary list
+- Statistics with mood distribution bar chart (Vico) and daily record counts
+- 21 predefined emotions + custom emotions
+- Daily reminder notifications
+- 5 locales: English, 简体中文, 繁體中文, 日本語, 한국어
+- 3 color schemes (Warm Sun / Azure Sea / Flower Whisper) + Dynamic theme, light/dark mode
 
 ## Tech Stack
 
-- **Language**: Kotlin 2.3.20
-- **UI**: Jetpack Compose + Material 3
-- **Architecture**: Clean Architecture (UI → Domain → Data), MVVM
-- **DI**: Hilt (jakarta.inject)
-- **Database**: Room
-- **Preferences**: Proto DataStore
-- **Networking**: Ktor
-- **Build**: Gradle 9.1.0, AGP 9.0.1, Convention Plugins
-- **Min SDK**: 26 / **Target SDK**: 36
+- **Language / JDK**: Kotlin 2.5.0, JDK 25
+- **UI**: Jetpack Compose (BOM 2026.12.00), Material 3 1.5.0, Vico 3.4.0
+- **Architecture**: Clean Architecture (`UI → Domain → Data`), MVVM
+- **DI**: Hilt 2.61 (`jakarta.inject`, KSP 2.3.16)
+- **Storage**: Room 2.8.5, Proto DataStore 1.3.0
+- **Build**: Gradle 9.9.4, AGP 9.5.3, Convention Plugins (`build-logic/`)
+- **SDK**: Min 26 / Compile 37.2 / Target 37
 
-## Architecture
+## Modules
 
-```
-app/                          # Application entry point, navigation
-feature/                      # Feature modules (UI layer)
-  calendar/                   # Calendar mood view
-  diary/                      # Diary entries list
-  record/                     # Emotion recording
-  settings/                   # App settings & emotion management
-  statistics/                 # Mood statistics & charts
-core/                         # Shared modules
-  analytics/                  # Analytics abstraction
-  common/                     # Dispatchers, utilities
-  data/                       # Repository implementations
-  database/                   # Room database, DAOs, entities
-  datastore/                  # Proto DataStore preferences
-  designsystem/               # Theme, colors, typography
-  domain/                     # UseCases (business logic)
-  locales/                    # String resources (5 locales)
-  model/                      # Data models
-  network/                    # Ktor network layer
-  notifications/              # Notification system
-  permissions/                # Runtime permission handling
-  shortcuts/                  # App shortcuts
-  ui/                         # Shared UI components
-build-logic/                  # Convention plugins
+```text
+app/                  # Entry point, navigation
+feature/              # calendar, diary, record, settings, statistics
+core/
+  analytics/          # Analytics abstraction
+  common/             # Dispatchers, utilities
+  data/               # Repositories, mappers
+  database/           # Room DB, DAOs, entities
+  datastore/          # Proto DataStore
+  datastore-proto/    # Protobuf schemas
+  designsystem/       # Theme, colors, typography, components
+  domain/             # UseCases
+  locales/            # Strings (5 locales)
+  model/              # Domain models
+  notifications/      # Reminder alarms & notifications
+  permissions/        # Runtime permission UI
+  shortcuts/          # App shortcuts
+  ui/                 # Shared Compose UI
+build-logic/          # Gradle convention plugins
 ```
 
-## Build
+## Build, CI & Release
+
+Requires **JDK 25** (`.java-version`, `gradle/gradle-daemon-jvm.properties`) and **4GB+ heap** (`gradle.properties`).
 
 ```bash
-./gradlew assembleDemoDebug       # Development build
-./gradlew assembleProdRelease     # Release build
-./gradlew test                    # Unit tests
-./gradlew lint                    # Lint checks
+./gradlew assembleDemoDebug            # Dev build
+./gradlew assembleProdRelease          # Release APK
+./gradlew bundleProdRelease            # Release AAB
+./gradlew test                         # Unit tests
+./gradlew lintDemoDebug                # Android lint (CI variant)
+./scripts/check_i18n_consistency.sh    # Check 5-locale string keys
 ```
 
-Requires **JDK 21** and **4GB+ heap**.
+- **CI**: [ci.yml](.github/workflows/ci.yml) runs a 4-stage parallel pipeline on `master` push/PR (sharing [setup-gradle-env](.github/actions/setup-gradle-env/action.yml) with `-PwarningsAsErrors=true`): Preflight (i18n, scripts, JDK alignment, secret guard) → parallel Build Logic / Unit Tests / Android Lint (`demoDebug` & `prodDebug`) → parallel Debug APKs / Release & R8 (`prodRelease` APK/AAB + signing guard) → `CI Gate`.
+- **Release**: [release.yml](.github/workflows/release.yml) runs on `vMAJOR.MINOR.PATCH` tags — derives `versionName` and `versionCode = MAJOR*10000 + MINOR*100 + PATCH`, builds signed `prodRelease` APK/AAB + R8 `mapping.txt` + SHA-256 checksums, and publishes a GitHub Release. Required secrets: `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`.
+- **Local signing**: Copy [keystore.properties.example](keystore.properties.example) to `keystore.properties` (gitignored) or set `KEYSTORE_PATH`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`. Gradle flags: `-Papp.requireSigning=true`, `-Papp.versionName`, `-Papp.versionCode`.
 
-## Design System
+## Docs & License
 
-The app embraces a **Warm Journal / Organic Diary** aesthetic — soft edges, warm tones, and paper-like textures. Typography pairs **Noto Serif SC** (headings) with the system default font (body text).
-
-See [docs/DESIGN_SYSTEM.md](docs/DESIGN_SYSTEM.md) for the full specification.
-
-## License
-
-[MIT License](LICENSE)
+- Design spec: [docs/DESIGN_SYSTEM.md](docs/DESIGN_SYSTEM.md)
+- Changelog: [docs/CHANGELOG.md](docs/CHANGELOG.md)
+- License: [MIT](LICENSE)

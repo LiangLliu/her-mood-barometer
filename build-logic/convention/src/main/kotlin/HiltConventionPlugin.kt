@@ -11,6 +11,16 @@ class HiltConventionPlugin : Plugin<Project> {
         with(target) {
             apply(plugin = "com.google.devtools.ksp")
 
+            val kotlinVersion = libs.findVersion("kotlin").get().requiredVersion
+            configurations.configureEach {
+                resolutionStrategy.eachDependency {
+                    if (requested.group == "org.jetbrains.kotlin" && requested.name == "kotlin-metadata-jvm") {
+                        useVersion(kotlinVersion)
+                        because("Align kotlin-metadata-jvm with Kotlin $kotlinVersion for Hilt annotation processing")
+                    }
+                }
+            }
+
             dependencies {
                 "ksp"(libs.findLibrary("hilt.compiler").get())
             }

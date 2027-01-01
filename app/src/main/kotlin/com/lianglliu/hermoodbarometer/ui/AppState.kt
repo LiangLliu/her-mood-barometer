@@ -31,7 +31,7 @@ import com.lianglliu.hermoodbarometer.util.TimeZoneMonitor
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
 import timber.log.Timber
 
 @Composable
@@ -42,7 +42,7 @@ fun rememberAppState(
     navController: NavHostController = rememberNavController(),
 ): AppState {
 
-    return remember(timeZoneMonitor, coroutineScope, navController) {
+    return remember(timeZoneMonitor, inAppUpdateManager, coroutineScope, navController) {
         AppState(
             timeZoneMonitor = timeZoneMonitor,
             inAppUpdateManager = inAppUpdateManager,
@@ -80,7 +80,7 @@ class AppState(
         timeZoneMonitor.currentTimeZone.stateIn(
             scope = coroutineScope,
             started = SharingStarted.WhileSubscribed(5_000),
-            initialValue = TimeZone.currentSystemDefault(),
+            initialValue = TimeZoneContext.System.currentTimeZone(),
         )
 
     val inAppUpdateResult =

@@ -1,6 +1,6 @@
 package com.lianglliu.hermoodbarometer.core.ui.util
 
-import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
 import kotlinx.datetime.number
 import kotlinx.datetime.toJavaLocalDateTime
 import kotlinx.datetime.toLocalDateTime
@@ -8,7 +8,7 @@ import java.time.temporal.WeekFields
 import kotlin.time.Clock
 import kotlin.time.Instant
 
-fun Instant.getZonedDateTime() = toLocalDateTime(TimeZone.currentSystemDefault())
+fun Instant.getZonedDateTime() = toLocalDateTime(TimeZoneContext.System.currentTimeZone())
 
 fun Instant.getZonedYear() = this.getZonedDateTime().year
 
@@ -20,7 +20,7 @@ fun Instant.getZonedWeek() = this
     .get(WeekFields.ISO.weekOfWeekBasedYear())
 
 fun getCurrentZonedDateTime() =
-    Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault())
+    Clock.System.now().toLocalDateTime(TimeZoneContext.System.currentTimeZone())
 
 fun Instant.isInCurrentMonthAndYear(): Boolean {
     val localDateTime = this.getZonedDateTime()

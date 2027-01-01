@@ -1,4 +1,5 @@
 import com.lianglliu.hermoodbarometer.AppBuildType
+import java.util.Properties
 
 plugins {
     alias(libs.plugins.app.android.application)
@@ -10,15 +11,70 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
 }
 
+val keystorePropertiesFile = rootProject.file("keystore.properties")
+val keystoreProperties = Properties()
+if (keystorePropertiesFile.exists()) {
+    keystorePropertiesFile.inputStream().use { keystoreProperties.load(it) }
+}
+
+val storeFilePath: String? =
+    keystoreProperties.getProperty("storeFile") ?: System.getenv("KEYSTORE_PATH")
+val storePasswordVal: String? =
+    keystoreProperties.getProperty("storePassword") ?: System.getenv("KEYSTORE_PASSWORD")
+val keyAliasVal: String? =
+    keystoreProperties.getProperty("keyAlias") ?: System.getenv("KEY_ALIAS")
+val keyPasswordVal: String? =
+    keystoreProperties.getProperty("keyPassword") ?: System.getenv("KEY_PASSWORD")
+
+val hasCompleteSigningConfig =
+    !storeFilePath.isNullOrBlank() &&
+        rootProject.file(storeFilePath).exists() &&
+        !storePasswordVal.isNullOrBlank() &&
+        !keyAliasVal.isNullOrBlank() &&
+        !keyPasswordVal.isNullOrBlank()
+
+val requireSigning =
+    (project.findProperty("app.requireSigning") as String?)?.toBooleanStrictOrNull() == true
+if (requireSigning && !hasCompleteSigningConfig) {
+    error(
+        "Release signing is required (-Papp.requireSigning=true), but keystore file or signing credentials are missing."
+    )
+}
+
+val resolvedVersionCode: Int =
+    project.findProperty("app.versionCode")?.let { raw ->
+        val parsed = raw.toString().toIntOrNull()
+        if (parsed == null || parsed <= 0) {
+            error("Invalid -Papp.versionCode='$raw': must be a positive integer.")
+        }
+        parsed
+    } ?: 1
+
+val resolvedVersionName: String =
+    project.findProperty("app.versionName")?.toString()?.trim()?.also { name ->
+        if (name.isEmpty()) error("Invalid -Papp.versionName: must not be blank.")
+    } ?: "1.0.0"
+
 android {
     namespace = "com.lianglliu.hermoodbarometer"
 
     defaultConfig {
         applicationId = "com.lianglliu.hermoodbarometer"
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = resolvedVersionCode
+        versionName = resolvedVersionName
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    signingConfigs {
+        if (hasCompleteSigningConfig) {
+            create("release") {
+                storeFile = rootProject.file(storeFilePath!!)
+                storePassword = storePasswordVal
+                keyAlias = keyAliasVal
+                keyPassword = keyPasswordVal
+            }
+        }
     }
 
     buildTypes {
@@ -33,8 +89,8 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             applicationIdSuffix = AppBuildType.RELEASE.applicationIdSuffix
-            baselineProfile.automaticGenerationDuringBuild = true
-            signingConfig = signingConfigs.named("debug").get()
+            signingConfig =
+                signingConfigs.findByName("release") ?: signingConfigs.named("debug").get()
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
@@ -65,8 +121,6 @@ dependencies {
     implementation(projects.core.model)
     implementation(projects.core.ui)
 
-    implementation(projects.work)
-
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.appcompat)
     implementation(libs.androidx.compose.material3.adaptive)
@@ -83,6 +137,10 @@ dependencies {
 
     debugImplementation(libs.androidx.compose.ui.testManifest)
     debugImplementation(libs.leakcanary)
+
+    testImplementation(kotlin("test-junit"))
+    testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.mockk)
 
     //    baselineProfile(projects.baselineprofile)
 }

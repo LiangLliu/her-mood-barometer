@@ -9,6 +9,7 @@ import androidx.compose.ui.res.stringResource
 import com.lianglliu.hermoodbarometer.core.ui.component.SimpleScreenContainer
 import com.mikepenz.aboutlibraries.ui.compose.android.produceLibraries
 import com.mikepenz.aboutlibraries.ui.compose.m3.LibrariesContainer
+import com.mikepenz.aboutlibraries.ui.compose.variant.LibraryBadges
 import com.lianglliu.hermoodbarometer.core.locales.R as localesR
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -28,7 +29,7 @@ internal fun LicensesScreen(
         LibrariesContainer(
             libraries = libraries,
             modifier = Modifier.fillMaxSize(),
-            showDescription = true,
+            badges = LibraryBadges(description = true),
         )
     }
 }

@@ -66,8 +66,8 @@ fun LoadingIndicator(
 fun EmptyState(
     icon: @Composable () -> Unit,
     title: String,
-    subtitle: String? = null,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    subtitle: String? = null
 ) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,

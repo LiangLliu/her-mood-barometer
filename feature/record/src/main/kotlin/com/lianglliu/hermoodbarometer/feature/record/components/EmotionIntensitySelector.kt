@@ -9,11 +9,14 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.SliderState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
@@ -43,6 +46,7 @@ private fun getIntensityDisplayName(level: Int): String {
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun EmotionIntensitySelector(
     intensityLevel: Float,
@@ -94,11 +98,17 @@ fun EmotionIntensitySelector(
                         .clip(RoundedCornerShape(4.dp))
                         .background(Brush.horizontalGradient(colors = gradientColors))
             )
+            val sliderState = remember {
+                SliderState(
+                    value = intensityLevel,
+                    steps = NUMBER_OF_INTENSITY_LEVELS - 2,
+                    trackRange = 1f..NUMBER_OF_INTENSITY_LEVELS.toFloat(),
+                )
+            }
+            sliderState.value = intensityLevel
             Slider(
-                value = intensityLevel,
+                state = sliderState,
                 onValueChange = onIntensityChanged,
-                valueRange = 1f..NUMBER_OF_INTENSITY_LEVELS.toFloat(),
-                steps = NUMBER_OF_INTENSITY_LEVELS - 2,
                 modifier = Modifier.fillMaxWidth(),
                 colors =
                     SliderDefaults.colors(

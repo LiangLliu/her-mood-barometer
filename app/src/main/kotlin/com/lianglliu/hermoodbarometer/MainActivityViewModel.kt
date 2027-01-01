@@ -67,6 +67,9 @@ constructor(
 
     fun hideQuickRecordDialog() {
         _showQuickRecordDialog.value = false
+    }
+
+    fun consumeQuickRecordSaveState() {
         _quickRecordSaveState.value = QuickRecordSaveState.Idle
     }
 
@@ -74,8 +77,8 @@ constructor(
         emotionId: Long,
         emotionName: String,
         emotionEmoji: String,
-        weather: String?,
-        activities: List<String>,
+        weather: Weather?,
+        activities: List<Activity>,
         note: String,
         timestamp: LocalDateTime,
     ) {
@@ -90,15 +93,8 @@ constructor(
                         EmotionIntensity.fromLevel(3), // Default intensity for quick records
                     note = note,
                     timestamp = timestamp.atZone(ZoneId.systemDefault()).toInstant(),
-                    weather = weather?.let { Weather.fromString(it) },
-                    activities =
-                        activities.mapNotNull { activityName ->
-                            try {
-                                Activity.valueOf(activityName)
-                            } catch (e: IllegalArgumentException) {
-                                null
-                            }
-                        },
+                    weather = weather,
+                    activities = activities,
                 )
 
             Timber.d(
@@ -107,8 +103,8 @@ constructor(
             addEmotionRecordUseCase(record)
                 .onSuccess {
                     Timber.d("Record saved successfully")
+                    _showQuickRecordDialog.value = false
                     _quickRecordSaveState.value = QuickRecordSaveState.Success
-                    hideQuickRecordDialog()
                 }
                 .onFailure { exception ->
                     Timber.e(exception, "Failed to save record")

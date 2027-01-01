@@ -15,7 +15,7 @@
     <string name="record_mood">Record Mood</string>
     <string name="record_emotion">Record Emotion</string>
     <string name="emotion_intensity">Emotion Intensity</string>
-    <string name="note_placeholder">Record something special...</string>
+    <string name="note_placeholder">Record something special…</string>
     <string name="save_record">Save</string>
     <string name="record_saved_successfully">Mood saved successfully</string>
 

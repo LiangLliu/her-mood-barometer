@@ -1,5 +1,6 @@
 package com.lianglliu.hermoodbarometer
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
@@ -50,11 +51,13 @@ class MainActivity : AppCompatActivity() {
 
     private val viewModel: MainActivityViewModel by viewModels()
 
-    private var isPreloadComplete: Boolean = false
-
     override fun onCreate(savedInstanceState: Bundle?) {
         val splashScreen = installSplashScreen()
         super.onCreate(savedInstanceState)
+
+        if (savedInstanceState == null) {
+            handleDeepLink(intent)
+        }
 
         var themeSettings by
             mutableStateOf(
@@ -141,6 +144,22 @@ class MainActivity : AppCompatActivity() {
                     MoodApp(appState)
                 }
             }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleDeepLink(intent)
+    }
+
+    private fun handleDeepLink(intent: Intent?) {
+        if (intent?.action != Intent.ACTION_VIEW) return
+        val uri = intent.data ?: return
+        if (uri.scheme != "hermoodbarometer") return
+        when (uri.path) {
+            "/quick-record",
+            "/record" -> viewModel.showQuickRecordDialog()
         }
     }
 }

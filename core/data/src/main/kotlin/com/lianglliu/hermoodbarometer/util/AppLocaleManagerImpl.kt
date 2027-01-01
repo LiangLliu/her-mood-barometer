@@ -8,15 +8,13 @@ import android.content.IntentFilter
 import android.os.Build
 import android.os.LocaleList
 import androidx.appcompat.app.AppCompatDelegate
+import androidx.core.content.ContextCompat
 import androidx.core.os.LocaleListCompat
 import androidx.tracing.trace
-import com.lianglliu.hermoodbarometer.core.common.concurrency.AppDispatchers
-import com.lianglliu.hermoodbarometer.core.common.concurrency.Dispatcher
 import com.lianglliu.hermoodbarometer.core.common.concurrency.di.ApplicationScope
 import dagger.hilt.android.qualifiers.ApplicationContext
 import jakarta.inject.Inject
 import jakarta.inject.Singleton
-import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -31,7 +29,6 @@ internal class AppLocaleManagerImpl
 @Inject
 constructor(
     @ApplicationContext private val context: Context,
-    @Dispatcher(AppDispatchers.IO) private val ioDispatcher: CoroutineDispatcher,
     @ApplicationScope private val appScope: CoroutineScope,
 ) : AppLocaleManager {
 
@@ -53,7 +50,12 @@ constructor(
             }
 
         trace("AppLocaleBroadcastReceiver.register") {
-            context.registerReceiver(receiver, IntentFilter(Intent.ACTION_LOCALE_CHANGED))
+            ContextCompat.registerReceiver(
+                context,
+                receiver,
+                IntentFilter(Intent.ACTION_LOCALE_CHANGED),
+                ContextCompat.RECEIVER_NOT_EXPORTED,
+            )
         }
     }
 

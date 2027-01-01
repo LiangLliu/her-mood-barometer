@@ -15,7 +15,7 @@
     <string name="record_mood">기분 기록</string>
     <string name="record_emotion">감정 기록</string>
     <string name="emotion_intensity">감정 강도</string>
-    <string name="note_placeholder">특별한 일을 기록하세요...</string>
+    <string name="note_placeholder">특별한 일을 기록하세요…</string>
     <string name="save_record">저장</string>
     <string name="record_saved_successfully">기분이 성공적으로 저장되었습니다</string>
 

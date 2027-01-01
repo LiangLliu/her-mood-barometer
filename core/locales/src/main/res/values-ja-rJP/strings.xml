@@ -15,7 +15,7 @@
     <string name="record_mood">気分を記録</string>
     <string name="record_emotion">感情を記録</string>
     <string name="emotion_intensity">感情の強度</string>
-    <string name="note_placeholder">特別なことを記録...</string>
+    <string name="note_placeholder">特別なことを記録…</string>
     <string name="save_record">保存</string>
     <string name="record_saved_successfully">気分が正常に保存されました</string>
 

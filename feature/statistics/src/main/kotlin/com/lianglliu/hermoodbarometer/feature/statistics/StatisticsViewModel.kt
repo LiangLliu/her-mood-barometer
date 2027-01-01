@@ -82,8 +82,8 @@ constructor(
                     }
                     .onStart { emit(StatisticsUiState.Loading) }
                     .catch { error ->
-                        Timber.e("Error loading statistics: ${error.message}")
-                        emit(StatisticsUiState.Loading)
+                        Timber.e(error, "Error loading statistics")
+                        emit(StatisticsUiState.Error(error.message ?: "Unknown error"))
                     }
             }
             .flowOn(defaultDispatcher)
@@ -102,6 +102,8 @@ constructor(
 sealed interface StatisticsUiState {
 
     data object Loading : StatisticsUiState
+
+    data class Error(val message: String) : StatisticsUiState
 
     data class Success(
         val emotionRecordFilter: EmotionRecordFilter,

@@ -22,7 +22,7 @@ constructor(@ApplicationContext private val context: Context) : InAppUpdateManag
 
     override val inAppUpdateResult: Flow<InAppUpdateResult> =
         appUpdateManager.requestUpdateFlow().map(AppUpdateResult::toInAppUpdateResult).catch {
-            InAppUpdateResult.NotAvailable
+            emit(InAppUpdateResult.NotAvailable)
         }
 }
 

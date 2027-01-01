@@ -5,6 +5,7 @@ on:
     branches: [ master ]
   pull_request:
     branches: [ master ]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -14,27 +15,285 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  check:
-    name: Lint + Build + Test
+  # Stage 1: fast non-Gradle gate (~10s)
+  preflight:
+    name: Stage 1 · Preflight
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v6
+      - name: Check out repository
+        uses: actions/checkout@v7
 
-      - uses: actions/setup-java@v5
+      - name: Check i18n consistency
+        run: ./scripts/check_i18n_consistency.sh
+
+      - name: Check shell script syntax
+        run: bash -n scripts/*.sh
+
+      - name: Verify JDK version alignment
+        run: |
+          JAVA_FILE_VER="$(tr -d '[:space:]' < .java-version)"
+          DAEMON_VER="$(sed -n 's/^toolchainVersion=//p' gradle/gradle-daemon-jvm.properties | tr -d '[:space:]')"
+          if [[ -z "$JAVA_FILE_VER" || "$JAVA_FILE_VER" != "$DAEMON_VER" ]]; then
+            echo "::error::JDK version mismatch: .java-version='$JAVA_FILE_VER', gradle-daemon-jvm.properties toolchainVersion='$DAEMON_VER'"
+            exit 1
+          fi
+          echo "JDK version aligned: $JAVA_FILE_VER"
+
+      - name: Guard against committed signing secrets
+        run: |
+          MATCHES="$(git ls-files -- 'keystore.properties' '*.jks' '*.keystore')"
+          if [[ -n "$MATCHES" ]]; then
+            echo "::error::Tracked signing material detected:"
+            echo "$MATCHES"
+            exit 1
+          fi
+          echo "No tracked signing secrets found."
+
+  # Stage 2: parallel quality gates
+  build-logic:
+    name: Stage 2 · Build Logic
+    needs: preflight
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Set up JDK and Gradle
+        uses: ./.github/actions/setup-gradle-env
         with:
-          java-version: '21'
-          distribution: 'temurin'
+          cache-read-only: ${{ github.ref != 'refs/heads/master' }}
 
-      - uses: gradle/actions/setup-gradle@v5
+      - name: Validate convention plugins
+        run: ./gradlew -p build-logic check --no-daemon --console=plain --stacktrace
 
-      - name: Lint, build, and test
-        run: ./gradlew lintDemoDebug assembleDemoDebug test --console=plain --stacktrace
+  unit-test:
+    name: Stage 2 · Unit Tests
+    needs: preflight
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Set up JDK and Gradle
+        uses: ./.github/actions/setup-gradle-env
+        with:
+          cache-read-only: ${{ github.ref != 'refs/heads/master' }}
+
+      - name: Run unit tests
+        run: ./gradlew test -PwarningsAsErrors=true --no-daemon --console=plain --stacktrace --continue
+
+      - name: Publish test summary
+        if: always()
+        run: |
+          python3 - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import glob, xml.etree.ElementTree as ET
+          files = sorted(glob.glob("**/build/test-results/**/TEST-*.xml", recursive=True))
+          print("### Unit Test Summary")
+          print("")
+          if not files:
+              print("No JUnit XML reports found.")
+          else:
+              print("| Suite | Tests | Failures | Errors | Skipped |")
+              print("| --- | ---: | ---: | ---: | ---: |")
+              tot = [0, 0, 0, 0]
+              for path in files:
+                  root = ET.parse(path).getroot()
+                  vals = [int(root.attrib.get(k, 0)) for k in ("tests", "failures", "errors", "skipped")]
+                  for i in range(4):
+                      tot[i] += vals[i]
+                  name = root.attrib.get("name", path)
+                  variant = path.split("/build/test-results/")[1].split("/")[0]
+                  print(f"| `{name}` ({variant}) | {vals[0]} | {vals[1]} | {vals[2]} | {vals[3]} |")
+              print(f"| **Total** | **{tot[0]}** | **{tot[1]}** | **{tot[2]}** | **{tot[3]}** |")
+          PY
 
       - name: Upload test reports
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: test-reports
-          path: '**/build/reports/tests/'
+          path: |
+            **/build/reports/tests/
+            **/build/test-results/
+          if-no-files-found: ignore
           retention-days: 7
+
+  android-lint:
+    name: Stage 2 · Android Lint
+    needs: preflight
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Set up JDK and Gradle
+        uses: ./.github/actions/setup-gradle-env
+        with:
+          cache-read-only: ${{ github.ref != 'refs/heads/master' }}
+
+      - name: Run Android Lint (demoDebug & prodDebug)
+        run: ./gradlew lintDemoDebug lintProdDebug -PwarningsAsErrors=true --no-daemon --console=plain --stacktrace --continue
+
+      - name: Publish lint summary
+        if: always()
+        run: |
+          python3 - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import glob, json, os
+          files = sorted(glob.glob("**/build/reports/lint-results-*.sarif", recursive=True))
+          print("### Android Lint Summary")
+          print("")
+          if not files:
+              print("No SARIF lint reports found.")
+          else:
+              total = 0
+              rows = []
+              for path in files:
+                  data = json.load(open(path, encoding="utf-8"))
+                  count = sum(len(run.get("results", [])) for run in data.get("runs", []))
+                  total += count
+                  if count > 0:
+                      module = path.split("/build/")[0]
+                      report = os.path.basename(path)
+                      rows.append((module, report, count))
+              print(f"Checked **{len(files)}** SARIF report(s): **{total}** finding(s).")
+              if rows:
+                  print("")
+                  print("| Module | Report | Findings |")
+                  print("| --- | --- | ---: |")
+                  for module, report, count in rows:
+                      print(f"| `{module}` | `{report}` | {count} |")
+          PY
+
+      - name: Upload lint reports
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: lint-reports
+          path: |
+            **/build/reports/lint-results*.html
+            **/build/reports/lint-results*.sarif
+          if-no-files-found: ignore
+          retention-days: 7
+
+  # Stage 3: parallel build & packaging
+  build-debug:
+    name: Stage 3 · Debug APKs
+    needs: [ build-logic, unit-test, android-lint ]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Set up JDK and Gradle
+        uses: ./.github/actions/setup-gradle-env
+        with:
+          cache-read-only: ${{ github.ref != 'refs/heads/master' }}
+
+      - name: Assemble debug APKs (demoDebug & prodDebug)
+        run: ./gradlew assembleDemoDebug assembleProdDebug -PwarningsAsErrors=true --no-daemon --console=plain --stacktrace
+
+      - name: Report debug APK sizes
+        run: |
+          {
+            echo "### Debug APK Sizes"
+            echo ""
+            echo "| Artifact | Size |"
+            echo "| --- | ---: |"
+            for f in app/build/outputs/apk/demo/debug/app-demo-debug.apk app/build/outputs/apk/prod/debug/app-prod-debug.apk; do
+              if [[ -f "$f" ]]; then
+                echo "| \`$f\` | $(du -h "$f" | cut -f1) |"
+              fi
+            done
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload demoDebug APK
+        uses: actions/upload-artifact@v7
+        with:
+          name: app-demo-debug-apk
+          path: app/build/outputs/apk/demo/debug/app-demo-debug.apk
+          retention-days: 7
+
+  build-release:
+    name: Stage 3 · Release & R8
+    needs: [ build-logic, unit-test, android-lint ]
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Set up JDK and Gradle
+        uses: ./.github/actions/setup-gradle-env
+        with:
+          cache-read-only: ${{ github.ref != 'refs/heads/master' }}
+
+      - name: Build unsigned prodRelease APK and AAB (R8 + lintVital)
+        run: ./gradlew assembleProdRelease bundleProdRelease -PwarningsAsErrors=true --no-daemon --console=plain --stacktrace
+
+      - name: Verify release signing guard
+        run: |
+          if ./gradlew :app:help -Papp.requireSigning=true --no-daemon >/dev/null 2>&1; then
+            echo "::error::Expected -Papp.requireSigning=true to fail when no keystore is configured."
+            exit 1
+          fi
+          echo "Signing guard passed: build failed as expected without keystore."
+
+      - name: Report release artifact sizes
+        run: |
+          {
+            echo "### Release Artifact Sizes (unsigned verification)"
+            echo ""
+            echo "| Artifact | Size |"
+            echo "| --- | ---: |"
+            for f in app/build/outputs/apk/prod/release/app-prod-release.apk app/build/outputs/bundle/prodRelease/app-prod-release.aab app/build/outputs/mapping/prodRelease/mapping.txt; do
+              if [[ -f "$f" ]]; then
+                echo "| \`$f\` | $(du -h "$f" | cut -f1) |"
+              fi
+            done
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  # Stage 4: single branch-protection check
+  ci-status:
+    name: CI Gate
+    needs: [ preflight, build-logic, unit-test, android-lint, build-debug, build-release ]
+    if: always() && !cancelled()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      PREFLIGHT: ${{ needs.preflight.result }}
+      BUILD_LOGIC: ${{ needs.build-logic.result }}
+      UNIT_TEST: ${{ needs.unit-test.result }}
+      ANDROID_LINT: ${{ needs.android-lint.result }}
+      BUILD_DEBUG: ${{ needs.build-debug.result }}
+      BUILD_RELEASE: ${{ needs.build-release.result }}
+    steps:
+      - name: Evaluate pipeline status
+        run: |
+          {
+            echo "### CI Pipeline Status"
+            echo ""
+            echo "| Job | Result |"
+            echo "| --- | --- |"
+            echo "| Stage 1 · Preflight | \`$PREFLIGHT\` |"
+            echo "| Stage 2 · Build Logic | \`$BUILD_LOGIC\` |"
+            echo "| Stage 2 · Unit Tests | \`$UNIT_TEST\` |"
+            echo "| Stage 2 · Android Lint | \`$ANDROID_LINT\` |"
+            echo "| Stage 3 · Debug APKs | \`$BUILD_DEBUG\` |"
+            echo "| Stage 3 · Release & R8 | \`$BUILD_RELEASE\` |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          failed=0
+          for result in "$PREFLIGHT" "$BUILD_LOGIC" "$UNIT_TEST" "$ANDROID_LINT" "$BUILD_DEBUG" "$BUILD_RELEASE"; do
+            if [[ "$result" != "success" ]]; then
+              failed=1
+            fi
+          done
+          if [[ "$failed" -ne 0 ]]; then
+            echo "::error::One or more CI jobs did not succeed."
+            exit 1
+          fi

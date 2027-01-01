@@ -27,15 +27,33 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.annotation.StringRes
 import com.lianglliu.hermoodbarometer.core.designsystem.icon.Emojis
 import com.lianglliu.hermoodbarometer.core.designsystem.theme.ExtendedTheme
 import com.lianglliu.hermoodbarometer.core.locales.R
+import com.lianglliu.hermoodbarometer.core.model.data.Activity
 import com.lianglliu.hermoodbarometer.core.model.data.Emotion
+import com.lianglliu.hermoodbarometer.core.model.data.Weather
 import com.lianglliu.hermoodbarometer.core.ui.EmotionProvider
 import com.lianglliu.hermoodbarometer.feature.record.components.ModalSectionTitle
+import java.time.Instant
 import java.time.LocalDateTime
+import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+
+private val QuickRecordWeathers =
+    listOf(Weather.SUNNY, Weather.CLOUDY, Weather.RAINY, Weather.SNOWY)
+
+private val QuickRecordActivities =
+    listOf(
+        Activity.WORK,
+        Activity.EXERCISE,
+        Activity.READING,
+        Activity.SOCIAL,
+        Activity.ENTERTAINMENT,
+        Activity.RELAXING,
+    )
 
 @Composable
 fun QuickRecordDialog(
@@ -44,7 +62,7 @@ fun QuickRecordDialog(
         (
             emotion: Emotion,
             weather: Weather,
-            activities: List<ActivityType>,
+            activities: List<Activity>,
             note: String,
             dateTime: LocalDateTime,
         ) -> Unit,
@@ -56,7 +74,7 @@ fun QuickRecordDialog(
 
     var selectedEmotion by remember { mutableStateOf<Emotion?>(null) }
     var selectedWeather by remember { mutableStateOf(Weather.SUNNY) }
-    var selectedActivities by remember { mutableStateOf(listOf<ActivityType>()) }
+    var selectedActivities by remember { mutableStateOf(listOf<Activity>()) }
     var note by remember { mutableStateOf("") }
     var selectedDateTime by remember { mutableStateOf(LocalDateTime.now()) }
 
@@ -178,7 +196,7 @@ fun QuickRecordDialog(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
-                            Weather.values().forEach { weather ->
+                            QuickRecordWeathers.forEach { weather ->
                                 WeatherChip(
                                     weather = weather,
                                     isSelected = selectedWeather == weather,
@@ -195,7 +213,7 @@ fun QuickRecordDialog(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
-                            ActivityType.values().forEach { activity ->
+                            QuickRecordActivities.forEach { activity ->
                                 ActivityChip(
                                     activity = activity,
                                     isSelected = activity in selectedActivities,
@@ -360,7 +378,12 @@ private fun DateTimeSelector(
     if (showDatePicker) {
         val datePickerState =
             rememberDatePickerState(
-                initialSelectedDateMillis = selectedDateTime.toLocalDate().toEpochDay() * 86400000L
+                initialSelectedDateMillis =
+                    selectedDateTime
+                        .toLocalDate()
+                        .atStartOfDay(ZoneOffset.UTC)
+                        .toInstant()
+                        .toEpochMilli()
             )
 
         DatePickerDialog(
@@ -370,9 +393,7 @@ private fun DateTimeSelector(
                     onClick = {
                         datePickerState.selectedDateMillis?.let { millis ->
                             val newDate =
-                                java.time.Instant.ofEpochMilli(millis)
-                                    .atZone(java.time.ZoneId.systemDefault())
-                                    .toLocalDate()
+                                Instant.ofEpochMilli(millis).atZone(ZoneOffset.UTC).toLocalDate()
                             onDateTimeSelected(
                                 selectedDateTime
                                     .withYear(newDate.year)
@@ -489,7 +510,7 @@ private fun WeatherChip(weather: Weather, isSelected: Boolean, onClick: () -> Un
         contentAlignment = Alignment.Center,
     ) {
         Text(
-            text = "${weather.emoji} ${stringResource(weather.nameRes)}",
+            text = "${weather.emoji} ${stringResource(weather.labelRes())}",
             fontSize = 13.sp,
             color = textColor,
         )
@@ -497,7 +518,7 @@ private fun WeatherChip(weather: Weather, isSelected: Boolean, onClick: () -> Un
 }
 
 @Composable
-private fun ActivityChip(activity: ActivityType, isSelected: Boolean, onClick: () -> Unit) {
+private fun ActivityChip(activity: Activity, isSelected: Boolean, onClick: () -> Unit) {
     val colors = ExtendedTheme.colors
     val backgroundColor = if (isSelected) colors.accentBg else colors.warmBackground
     val borderColor = if (isSelected) colors.accentSoft else colors.borderLight
@@ -513,25 +534,39 @@ private fun ActivityChip(activity: ActivityType, isSelected: Boolean, onClick: (
         contentAlignment = Alignment.Center,
     ) {
         Text(
-            text = "${activity.emoji} ${stringResource(activity.nameRes)}",
+            text = "${activity.emoji} ${stringResource(activity.labelRes())}",
             fontSize = 13.sp,
             color = textColor,
         )
     }
 }
 
-enum class Weather(val emoji: String, val nameRes: Int) {
-    SUNNY(Emojis.SUNNY, R.string.weather_sunny),
-    CLOUDY(Emojis.CLOUDY, R.string.weather_cloudy),
-    RAINY(Emojis.RAINY, R.string.weather_rainy),
-    SNOWY(Emojis.SNOWY, R.string.weather_snowy),
-}
+@StringRes
+private fun Weather.labelRes(): Int =
+    when (this) {
+        Weather.SUNNY -> R.string.weather_sunny
+        Weather.PARTLY_CLOUDY -> R.string.weather_partly_cloudy
+        Weather.CLOUDY -> R.string.weather_cloudy
+        Weather.RAINY -> R.string.weather_rainy
+        Weather.STORMY -> R.string.weather_stormy
+        Weather.SNOWY -> R.string.weather_snowy
+        Weather.FOGGY -> R.string.weather_foggy
+        Weather.WINDY -> R.string.weather_windy
+    }
 
-enum class ActivityType(val emoji: String, val nameRes: Int) {
-    WORK(Emojis.BRIEFCASE, R.string.activity_work),
-    EXERCISE(Emojis.RUNNING, R.string.activity_exercise),
-    READING(Emojis.BOOK, R.string.activity_reading),
-    SOCIAL(Emojis.PEOPLE, R.string.activity_social),
-    ENTERTAINMENT(Emojis.GAME, R.string.activity_entertainment),
-    REST(Emojis.SLEEPING, R.string.activity_rest),
-}
+@StringRes
+private fun Activity.labelRes(): Int =
+    when (this) {
+        Activity.WORK -> R.string.activity_work
+        Activity.EXERCISE -> R.string.activity_exercise
+        Activity.READING -> R.string.activity_reading
+        Activity.SOCIAL -> R.string.activity_social
+        Activity.ENTERTAINMENT -> R.string.activity_entertainment
+        Activity.TRAVEL -> R.string.activity_travel
+        Activity.EATING -> R.string.activity_eating
+        Activity.SHOPPING -> R.string.activity_shopping
+        Activity.STUDY -> R.string.activity_study
+        Activity.CREATIVE -> R.string.activity_creative
+        Activity.RELAXING -> R.string.activity_rest
+        Activity.OUTDOOR -> R.string.activity_outdoor
+    }
